@@ -33,12 +33,21 @@ set -euo pipefail
 # As of writing this, it does not define a directory for
 # executable files.
 : "${BROO_LOC:="${XDG_DATA_HOME%/*}/bin"}"
+# The broo binary used for testing; copy_broo() overrides this when
+# broo is already provided (e.g. by a Nix package, BROO_SKIP_COPY=1).
+: "${BROO_BIN:="$BROO_LOC/broo"}"
 
 install_dependencies() {
     # Installs all the required dependencies.
 
     if [[ ! $(command -v apt) ]]; then
         echo "No apt found."
+        if command -v mumble >/dev/null 2>&1 && \
+           { command -v mumble-server >/dev/null 2>&1 || \
+             command -v murmurd >/dev/null 2>&1; }; then
+            echo "Mumble and its server found; assuming dependencies are installed."
+            return
+        fi
         read  -n1 -p "Have you installed all the dependencies? (y/n): " yn
         echo
         case $yn in
@@ -387,8 +396,27 @@ set_up_mumble() {
 copy_broo() {
     echo "Setting up the 'broo' command..."
 
+    if [[ "${BROO_SKIP_COPY:-}" == "1" ]]; then
+        # Already provided (e.g. by a Nix package); test against it.
+        if command -v broo >/dev/null 2>&1; then
+            BROO_BIN="$(command -v broo)"
+        else
+            BROO_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/broo"
+        fi
+        echo "Broo is already available at $BROO_BIN; skipping the copy."
+        echo -e "Done setting up the 'broo' command!\n"
+        return
+    fi
+
+    # Locate broo next to this script, wherever it was invoked from.
+    local src_broo
+    src_broo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/broo"
+    if [[ ! -f "$src_broo" ]]; then
+        src_broo="./broo"
+    fi
+
     mkdir -p "$BROO_LOC"
-    cp broo "$BROO_LOC"
+    cp "$src_broo" "$BROO_LOC/"
     chmod a+x "$BROO_LOC/broo"
 
     if [[ ! ":$PATH:" == *"$BROO_LOC:"* ]]; then
@@ -405,18 +433,18 @@ test_broo() {
     echo $line
 
     set +e
-    timeout 30 $BROO_LOC/broo -s  # 30 seconds are more than enough.
+    timeout 30 $BROO_BIN -s  # 30 seconds are more than enough.
     exit_status=$?
     set -e
 
     if [[ $exit_status -eq 0 ]]; then
         echo
-        $BROO_LOC/broo -c
+        $BROO_BIN -c
         echo $line
         echo "Test successful - Broo works successsfully as it was intended!"
 
     elif [[ $exit_status -eq 124 ]]; then
-        $BROO_LOC/broo -q
+        $BROO_BIN -q
         echo -e "
             Timed out!
 

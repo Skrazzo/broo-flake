@@ -79,21 +79,17 @@ settings yourself? Skip the module and just install
 `environment.systemPackages`, setting `services.avahi` and
 `networking.firewall.allowedTCPPorts = [ 64738 ];` manually.
 
-Note: the one-time interactive Mumble setup (generating
+The one-time interactive Mumble setup (generating
 `~/.config/broo/murmur.ini`, the Audio/Certificate wizard, registering
-your user, the offscreen test) still has to be done once by hand.
-Run it from a clone of this repo inside the flake's devShell, which
-provides the same dependencies on `PATH`:
-
-```
-$ nix develop .# --command ./setup_broo
-```
-
-(On NixOS `setup_broo` detects there is no `apt` and asks whether the
-dependencies are installed — answer `y`.) Remove the `~/.local/bin/broo`
-copy it installs afterwards so the packaged `broo` is the one on your
-`PATH`. Broo itself must still be run from a desktop session with
-PipeWire (or PulseAudio) running.
+your user, the offscreen test) runs automatically on the **first**
+`broo` start: when no `murmur.ini` exists yet, `broo` execs the bundled
+`setup_broo` instead of failing. You still have to do the Mumble GUI
+steps it opens once; afterwards just run `broo` again. (`setup_broo`
+can also be run manually at any time, e.g.
+`nix develop .# --command ./setup_broo` from a clone; in this package
+it does not copy `broo` to `~/.local/bin`, since the package already
+provides it.) Broo itself must still be run from a desktop session
+with PipeWire (or PulseAudio) running.
 
 ## Update
 
