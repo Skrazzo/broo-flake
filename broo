@@ -290,9 +290,10 @@ add_mic() {
     # Suppress the output volume to speakers, otherwise we will hear ourselves.
     pactl set-sink-volume Shru 0
 
-    # Set current sink as default sink.
-    default_sink=$(pactl get-default-sink)
-    pactl set-default-sink $default_sink
+    # NOTE: do not re-set the current default sink here. It changes
+    # nothing, but the emitted default-sink port notification aborts
+    # libcvc consumers (Cinnamon, csd-media-keys) on a failed port
+    # lookup (gvc_mixer_stream_get_port assertion) with PipeWire sinks.
 
     # Move Mumble to Broo sink. For that, we need Mumble sink-input index.
     # The output stream may not exist yet (created on first audio),
