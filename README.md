@@ -57,27 +57,27 @@ $ nix run github:Skrazzo/broo-flake
 $ nix profile install github:Skrazzo/broo-flake
 ```
 
-On NixOS, add it declaratively, e.g. in `configuration.nix`:
+On NixOS, import the flake's module (it installs the `broo` package
+and enables the host-side requirements: the Avahi daemon for mDNS
+discovery, since Broo announces its ephemeral Mumble server via
+`bonjour=true`, and murmur's port open to the LAN for your phone):
 
 ```nix
 let
   brooFlake = builtins.getFlake "github:Skrazzo/broo-flake";
 in
 {
-  environment.systemPackages = [
-    brooFlake.packages.${pkgs.stdenv.hostPlatform.system}.default
-  ];
-
-  # Broo starts its own ephemeral Mumble server and announces it via
-  # mDNS (bonjour=true in the generated murmur.ini), so it needs the
-  # Avahi daemon running and its port reachable from your phone:
-  services.avahi = {
-    enable = true;
-    openFirewall = true;
-  };
-  networking.firewall.allowedTCPPorts = [ 64738 ];
+  imports = [ brooFlake.nixosModules.default ];
 }
 ```
+
+If your setup is flake-based, the same module is available as a
+regular flake input (`broo.nixosModules.default`) for
+`nixosConfigurations.<host>.modules`. Prefer to manage the host
+settings yourself? Skip the module and just install
+`brooFlake.packages.${pkgs.stdenv.hostPlatform.system}.default` via
+`environment.systemPackages`, setting `services.avahi` and
+`networking.firewall.allowedTCPPorts = [ 64738 ];` manually.
 
 Note: the one-time interactive Mumble setup (generating
 `~/.config/broo/murmur.ini`, the Audio/Certificate wizard, registering

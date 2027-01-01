@@ -49,6 +49,32 @@
         }
       );
 
+      # Optional NixOS module so host-side requirements (Avahi for mDNS
+      # discovery, murmur's port open to the LAN) travel with the
+      # package. Importing it is enough:
+      #   imports = [ brooFlake.nixosModules.default ];
+      nixosModules =
+        let
+          module = { pkgs, lib, ... }: {
+            environment.systemPackages = [
+              self.packages.${pkgs.stdenv.hostPlatform.system}.default
+            ];
+
+            # Broo announces its ephemeral Mumble server via mDNS
+            # (bonjour=true in the generated murmur.ini). mkDefault so
+            # the host can freely override these.
+            services.avahi.enable = lib.mkDefault true;
+            services.avahi.openFirewall = lib.mkDefault true;
+
+            # Murmur's default port, reachable from the phone.
+            networking.firewall.allowedTCPPorts = [ 64738 ];
+          };
+        in
+        {
+          default = module;
+          broo = module;
+        };
+
       formatter = forAllSystems (system: (pkgsFor system).nixfmt);
 
       # For the one-time interactive ./setup_broo run, which is not
