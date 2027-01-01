@@ -49,7 +49,11 @@ Then follow the on-screen instructions.
 This fork packages the `broo` script as a Nix flake. The package bundles
 all runtime dependencies (`mumble`, `murmur`/`mumble-server`, `pactl`,
 `pw-loopback`, `ip`, core utilities) onto `broo`'s `PATH`, so nothing
-else needs to be installed for the script itself:
+else needs to be installed for the script itself. (The package also
+forces Mumble's PulseAudio audio backend for launches from `broo` /
+`setup_broo`: Mumble's auto-selected PipeWire backend dies with
+SIGKILL right after audio initialization on some systems, while
+PulseAudio — talking to the same PipeWire-Pulse server — is stable.)
 
 ```
 $ nix run github:Skrazzo/broo-flake
