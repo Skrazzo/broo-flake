@@ -44,6 +44,57 @@ $ ./setup_broo
 
 Then follow the on-screen instructions.
 
+### Nix / NixOS (flake)
+
+This fork packages the `broo` script as a Nix flake. The package bundles
+all runtime dependencies (`mumble`, `murmur`/`mumble-server`, `pactl`,
+`pw-loopback`, `ip`, core utilities) onto `broo`'s `PATH`, so nothing
+else needs to be installed for the script itself:
+
+```
+$ nix run github:Skrazzo/broo-flake
+# or, to install it into your profile:
+$ nix profile install github:Skrazzo/broo-flake
+```
+
+On NixOS, add it declaratively, e.g. in `configuration.nix`:
+
+```nix
+let
+  brooFlake = builtins.getFlake "github:Skrazzo/broo-flake";
+in
+{
+  environment.systemPackages = [
+    brooFlake.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+
+  # Broo starts its own ephemeral Mumble server and announces it via
+  # mDNS (bonjour=true in the generated murmur.ini), so it needs the
+  # Avahi daemon running and its port reachable from your phone:
+  services.avahi = {
+    enable = true;
+    openFirewall = true;
+  };
+  networking.firewall.allowedTCPPorts = [ 64738 ];
+}
+```
+
+Note: the one-time interactive Mumble setup (generating
+`~/.config/broo/murmur.ini`, the Audio/Certificate wizard, registering
+your user, the offscreen test) still has to be done once by hand.
+Run it from a clone of this repo inside the flake's devShell, which
+provides the same dependencies on `PATH`:
+
+```
+$ nix develop .# --command ./setup_broo
+```
+
+(On NixOS `setup_broo` detects there is no `apt` and asks whether the
+dependencies are installed — answer `y`.) Remove the `~/.local/bin/broo`
+copy it installs afterwards so the packaged `broo` is the one on your
+`PATH`. Broo itself must still be run from a desktop session with
+PipeWire (or PulseAudio) running.
+
 ## Update
 
 When you want to update broo or skip the mumble setup, pass `--update` or `--skip-mumble-setup` to `setup_broo`.
