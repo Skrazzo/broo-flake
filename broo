@@ -295,7 +295,14 @@ add_mic() {
     pactl set-default-sink $default_sink
 
     # Move Mumble to Broo sink. For that, we need Mumble sink-input index.
-    pactl move-sink-input $(get_mumble_sink_input_index) Shru
+    # The output stream may not exist yet (created on first audio),
+    # so only move if found; the retry after the default-source
+    # switch below catches it appearing (or reappearing) later.
+    local mumble_sink_input
+    mumble_sink_input="$(get_mumble_sink_input_index)"
+    if [[ -n "$mumble_sink_input" ]]; then
+        pactl move-sink-input "$mumble_sink_input" Shru
+    fi
 
     # Remap the sink monitor to a dedicated source to show up on all apps.
     # This will be the "Broo" mic. Save the index it returns.
@@ -309,6 +316,28 @@ add_mic() {
 
     # Set the Broo source as default source / mic.
     pactl set-default-source Broo
+
+    # Changing the default source makes the client reinitialise its
+    # audio streams, recreating its output stream on the remembered
+    # sink (stream-restore) instead of Shru -- phone audio then plays
+    # to the speakers/headphones (echo) and Shru.monitor stays silent.
+    # Re-move it until it actually lands on Shru.
+    local shru_index current_sink attempt
+    shru_index="$(pactl list short sinks | awk '$2 == "Shru" {print $1}')"
+    for attempt in 1 2 3 4 5; do
+        sleep 2
+        mumble_sink_input="$(get_mumble_sink_input_index)"
+        if [[ -z "$mumble_sink_input" ]]; then
+            continue
+        fi
+        pactl move-sink-input "$mumble_sink_input" Shru
+        current_sink="$(pactl list sink-inputs | awk -v want="$mumble_sink_input" \
+            '/^Sink Input #/{gsub("#", "", $3); cur = $3} \
+             cur == want && /^[[:blank:]]*Sink:/{print $2; exit}')"
+        if [[ "$current_sink" == "$shru_index" ]]; then
+            break
+        fi
+    done
 
     printf 'Done! Use "Broo" or "Monitor of Shru" as your input mic, and '
     echo -e "enjoy!\n"
