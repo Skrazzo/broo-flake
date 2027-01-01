@@ -383,6 +383,14 @@ set_up_mumble() {
     murmur_pid=$!
     sleep 3  # Give time for it to set up.
 
+    # A previous abnormal Mumble exit leaves its crash-recovery
+    # prompt ("reset backup config?") in front of the GUI; clear
+    # the flag the same way broo's client start does.
+    local mumble_cfg="$XDG_CONFIG_HOME/Mumble/Mumble/mumble_settings.json"
+    if [[ -f "$mumble_cfg" ]]; then
+        sed -i 's/"mumble_has_quit_normally":[[:space:]]*false/"mumble_has_quit_normally": true/' "$mumble_cfg"
+    fi
+
     # Start the GUI. Never let an abnormal GUI exit (killed/crashed)
     # abort setup under set -e and orphan the server.
     trap 'kill $murmur_pid 2>/dev/null || true' EXIT
