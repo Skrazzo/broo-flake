@@ -93,7 +93,7 @@ stdenv.mkDerivation {
               procps
               python3
             ]
-          }
+          }"
 
         # BROO_SKIP_COPY: broo is already installed by this package, so
         # setup must not copy it to ~/.local/bin (test against $out/bin).
@@ -114,7 +114,7 @@ stdenv.mkDerivation {
               procps
               python3
             ]
-          }
+          }"
 
         runHook postInstall
   '';
