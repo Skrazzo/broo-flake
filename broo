@@ -371,7 +371,7 @@ fix_certificate_problem() {
     read -n1 -sp "Press any key to proceed and open Mumble..."
 
     start_mumble_server
-    mumble "mumble://127.0.0.1" >/dev/null 2>&1
+    mumble "mumble://127.0.0.1" >/dev/null 2>&1 || true
     stop_mumble_server
 
     rmdir $VAR_RUN

@@ -383,11 +383,15 @@ set_up_mumble() {
     murmur_pid=$!
     sleep 3  # Give time for it to set up.
 
-    # Start the GUI.
-    mumble >/dev/null 2>&1
+    # Start the GUI. Never let an abnormal GUI exit (killed/crashed)
+    # abort setup under set -e and orphan the server.
+    trap 'kill $murmur_pid 2>/dev/null || true' EXIT
+    mumble >/dev/null 2>&1 || \
+        echo "Warning: Mumble GUI exited abnormally; continuing anyway." >&2
 
     # Stop the server.
-    kill $murmur_pid
+    kill $murmur_pid 2>/dev/null || true
+    trap - EXIT
 
     echo -e "Done setting up Mumble!\n"
 }  # End of set_up_mumble()
